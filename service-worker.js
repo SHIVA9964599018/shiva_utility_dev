@@ -1,4 +1,4 @@
-const cacheName = "shiva-utility-hub-v2";  // ← bump version here on every deploy
+const cacheName = "shiva-utility-hub-v3"; // Bump this version on every deploy
 const assetsToCache = [
   "./",
   "./index.html",
@@ -11,11 +11,9 @@ const assetsToCache = [
 
 // INSTALL EVENT
 self.addEventListener("install", (event) => {
-  self.skipWaiting();  // Activate immediately
+  self.skipWaiting(); // Activate immediately
   event.waitUntil(
-    caches.open(cacheName).then((cache) => {
-      return cache.addAll(assetsToCache);
-    })
+    caches.open(cacheName).then((cache) => cache.addAll(assetsToCache))
   );
 });
 
