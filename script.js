@@ -7,7 +7,7 @@ const supabaseClient = createClient(
   "https://wzgchcvyzskespcfrjvi.supabase.co",
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ6Z2NoY3Z5enNrZXNwY2ZyanZpIiwicmVmIjoiWnpHY2hDdlkzenNrZXNwY2ZyanZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDE4NjQwNDEsImV4cCI6MjA1NzQ0MDA0MX0.UuAgu4quD9Vg80tOUSkfGJ4doOT0C[...]
 );
-localStorage.removeItem("user_id"); // ✅ run IMMEDIATELY on script load
+//localStorage.removeItem("user_id"); // ✅ run IMMEDIATELY on script load
 
 window.dishNames = [];
 
