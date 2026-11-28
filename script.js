@@ -5,7 +5,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const supabaseClient = createClient(
   "https://wzgchcvyzskespcfrjvi.supabase.co",
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind6Z2NoY3Z5enNrZXNwY2ZyanZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDE4NjQwNDEsImV4cCI6MjA1NzQ0MDA0MX0.UuAgu4quD9Vg80tOUSkfGJ4doOT0CUFEUeoHsiyeNZQ"
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ6Z2NoY3Z5enNrZXNwY2ZyanZpIiwicmVmIjoiWnpHY2hDdlkzenNrZXNwY2ZyanZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDE4NjQwNDEsImV4cCI6MjA1NzQ0MDA0MX0.UuAgu4quD9Vg80tOUSkfGJ4doOT0C[...]
 );
 localStorage.removeItem("user_id"); // ✅ run IMMEDIATELY on script load
 
@@ -1022,26 +1022,31 @@ window.loadCarHistorySection = async function () {
         .toUpperCase()
         .replace(/ /g, "-");
 
-      // Month index is 0-based: 0=Jan, 1=Feb, 2=Mar, 3=Apr (< 4 means before May)
-      const petrolRate = dateObj.getMonth() < 4 ? 103 : 111;
       const amount = parseFloat(row.amount) || 0;
       const currentOdo = parseFloat(row.at_distance) || 0;
-      const litres = amount / petrolRate;
 
-      let distanceText = "Baseline";
+      let litresText = "—";
+      let distanceText = "—";
       let mileageText = "—";
       let costPerKmText = "—";
 
-      // Compare with the next item in the descending list (the previous refuel)
+      // A row's interval is only known after the next refuel is recorded.
+      // For each completed interval, use the refill at the lower odometer reading.
       if (index < data.length - 1) {
-        const prevOdo = parseFloat(data[index + 1].at_distance) || 0;
-        const distance = currentOdo - prevOdo;
-        const mileage = litres > 0 ? distance / litres : 0;
-        const costPerKm = distance > 0 ? amount / distance : 0;
+        const previousRefuel = data[index + 1];
+        const previousDate = new Date(previousRefuel.date_changed);
+        const petrolRate = previousDate.getMonth() < 4 ? 103 : 111;
+        const previousAmount = parseFloat(previousRefuel.amount) || 0;
+        const previousOdo = parseFloat(previousRefuel.at_distance) || 0;
+        const distance = currentOdo - previousOdo;
+        const litresUsed = previousAmount / petrolRate;
 
-        distanceText = `${distance} km`;
-        mileageText = `${mileage.toFixed(2)} km/L`;
-        costPerKmText = `₹${costPerKm.toFixed(2)}/km`;
+        if (distance > 0 && litresUsed > 0) {
+          litresText = `${litresUsed.toFixed(2)} L`;
+          distanceText = `${distance} km`;
+          mileageText = `${(distance / litresUsed).toFixed(2)} km/L`;
+          costPerKmText = `₹${(previousAmount / distance).toFixed(2)}/km`;
+        }
       }
 
       htmlTable += `
@@ -1049,7 +1054,7 @@ window.loadCarHistorySection = async function () {
           <td style="white-space: nowrap;">${formattedDate}</td>
           <td>${currentOdo} km</td>
           <td>₹${amount}</td>
-          <td>${litres.toFixed(2)} L</td>
+          <td>${litresText}</td>
           <td><strong>${distanceText}</strong></td>
           <td><strong>${mileageText}</strong></td>
           <td>${costPerKmText}</td>
@@ -1098,33 +1103,23 @@ window.loadCarSummary = async function () {
       return;
     }
 
-    // Same logic as bike
+    // Exclude the latest refill; its mileage is not known until the next refill.
     let totalCost = 0;
+    let totalLitres = 0;
     for (let i = 0; i < records.length - 1; i++) {
-      totalCost += records[i].amount;
+      const rec = records[i];
+      totalCost += Number(rec.amount) || 0;
+      const fuelPrice = rec.date_changed >= "2026-05-15" ? 110 : 103;
+      totalLitres += (Number(rec.amount) || 0) / fuelPrice;
     }
 
-    let totalKm =
-  records[records.length - 1].at_distance -
-  records[0].at_distance;
+    const totalKm = Number(records[records.length - 1].at_distance) - Number(records[0].at_distance);
+    const litres = totalLitres.toFixed(2);
+    const mileage = totalLitres > 0
+      ? (totalKm / totalLitres).toFixed(2)
+      : "N/A";
 
-let totalLitres = 0;
-
-for (let i = 0; i < records.length - 1; i++) {
-  const rec = records[i];
-
-  const fuelPrice =
-    rec.date_changed >= "2026-05-15" ? 110 : 103;
-
-  totalLitres += rec.amount / fuelPrice;
-}
-
-let litres = totalLitres.toFixed(2);
-let mileage = totalLitres > 0
-  ? (totalKm / totalLitres).toFixed(2)
-  : "N/A";
-
-container.innerHTML = `
+    container.innerHTML = `
       <h3>🚗 Car Summary</h3>
       <ul>
         <li>⛽ Total Cost: ₹${totalCost}</li>
