@@ -496,30 +496,8 @@ installBtn.addEventListener('click', () => {
 });
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('service-worker.js').then(registration => {
-    registration.onupdatefound = () => {
-      const newSW = registration.installing;
-      newSW.onstatechange = () => {
-        if (newSW.state === 'installed') {
-          if (navigator.serviceWorker.controller) {
-            window.location.reload();
-          }
-        }
-      };
-    };
-  });
-}
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./service-worker.js').then(registration => {
-    registration.onupdatefound = () => {
-      const newWorker = registration.installing;
-      newWorker.onstatechange = () => {
-        if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-          window.location.reload();
-        }
-      };
-    };
-  });
+  navigator.serviceWorker.register('./service-worker.js')
+    .catch(error => console.error('Service worker registration failed:', error));
 }
 
 // Weight Tracker Script
