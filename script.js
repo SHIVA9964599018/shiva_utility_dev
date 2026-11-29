@@ -1011,66 +1011,59 @@ window.loadCarHistorySection = async function () {
           <tbody>
     `;
 
-    data.forEach((row, index) => {
-      const dateObj = new Date(row.date_changed);
-      const formattedDate = dateObj
-        .toLocaleDateString("en-GB", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric"
-        })
-        .toUpperCase()
-        .replace(/ /g, "-");
+data.forEach((row, index) => {
+  const dateObj = new Date(row.date_changed);
+  const formattedDate = dateObj
+    .toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    })
+    .toUpperCase()
+    .replace(/ /g, "-");
 
-      // Month index is 0-based: 0=Jan, 1=Feb, 2=Mar, 3=Apr (< 4 means before May)
-      const petrolRate = dateObj.getMonth() < 4 ? 103 : 111;
-      const amount = parseFloat(row.amount) || 0;
-      const currentOdo = parseFloat(row.at_distance) || 0;
-      const litres = amount / petrolRate;
+  const amount = parseFloat(row.amount) || 0;
+  const currentOdo = parseFloat(row.at_distance) || 0;
 
-      let distanceText = "Baseline";
-      let mileageText = "—";
-      let costPerKmText = "—";
+  let litresText = "—";
+  let distanceText = "Baseline";
+  let mileageText = "—";
+  let costPerKmText = "—";
 
-      // Compare with the next item in the descending list (the previous refuel)
-      if (index < data.length - 1) {
-        const prevOdo = parseFloat(data[index + 1].at_distance) || 0;
-        const distance = currentOdo - prevOdo;
-        const mileage = litres > 0 ? distance / litres : 0;
-        const costPerKm = distance > 0 ? amount / distance : 0;
+  // Each refill belongs to the interval that ends at the next refill.
+  // Sorted newest-to-oldest, so the interval at a row uses this row's
+  // refill amount and the following row's odometer reading.
+  if (index < data.length - 1) {
+    const newerRefuel = row;
+    const olderRefuel = data[index + 1];
 
-        distanceText = `${distance} km`;
-        mileageText = `${mileage.toFixed(2)} km/L`;
-        costPerKmText = `₹${costPerKm.toFixed(2)}/km`;
-      }
+    const newerDate = new Date(newerRefuel.date_changed);
+    const fuelRate = newerDate.getMonth() < 4 ? 103 : 111;
 
-      htmlTable += `
-        <tr>
-          <td style="white-space: nowrap;">${formattedDate}</td>
-          <td>${currentOdo} km</td>
-          <td>₹${amount}</td>
-          <td>${litres.toFixed(2)} L</td>
-          <td><strong>${distanceText}</strong></td>
-          <td><strong>${mileageText}</strong></td>
-          <td>${costPerKmText}</td>
-        </tr>
-      `;
-    });
+    const litresUsed = amount / fuelRate;
+    const distance =
+      currentOdo - (parseFloat(olderRefuel.at_distance) || 0);
 
-    htmlTable += `
-          </tbody>
-        </table>
-      </div>
-    `;
-
-    historyContainer.innerHTML = htmlTable;
-
-  } catch (err) {
-    console.error(err);
-    historyContainer.innerHTML = "<p>❌ Error loading history.</p>";
+    if (distance > 0 && litresUsed > 0) {
+      litresText = `${litresUsed.toFixed(2)} L`;
+      distanceText = `${distance} km`;
+      mileageText = `${(distance / litresUsed).toFixed(2)} km/L`;
+      costPerKmText = `₹${(amount / distance).toFixed(2)}/km`;
+    }
   }
-};
 
+  htmlTable += `
+    <tr>
+      <td style="white-space: nowrap;">${formattedDate}</td>
+      <td>${currentOdo} km</td>
+      <td>₹${amount}</td>
+      <td>${litresText}</td>
+      <td><strong>${distanceText}</strong></td>
+      <td><strong>${mileageText}</strong></td>
+      <td>${costPerKmText}</td>
+    </tr>
+  `;
+});
 
 /* 📊 Load Car Summary */
 window.loadCarSummary = async function () {
