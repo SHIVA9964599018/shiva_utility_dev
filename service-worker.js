@@ -1,4 +1,4 @@
-const cacheName = "shiva-utility-hub-v3"; // Bump this version on every deploy
+const cacheName = "shiva-utility-hub-v4"; // Bump this version on every deploy
 const assetsToCache = [
   "./",
   "./index.html",
