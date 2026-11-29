@@ -1011,55 +1011,56 @@ window.loadCarHistorySection = async function () {
           <tbody>
     `;
 
-    data.forEach((row, index) => {
-      const formattedDate = new Date(row.date_changed)
-        .toLocaleDateString("en-GB", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric"
-        })
-        .toUpperCase()
-        .replace(/ /g, "-");
+data.forEach((row, index) => {
+  const formattedDate = new Date(row.date_changed)
+    .toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    })
+    .toUpperCase()
+    .replace(/ /g, "-");
 
-      const amount = Number(row.amount) || 0;
-      const odometer = Number(row.at_distance) || 0;
+  const amount = Number(row.amount) || 0;
+  const odometer = Number(row.at_distance) || 0;
 
-      let litresText = "—";
-      let distanceText = "Baseline";
-      let mileageText = "—";
-      let costPerKmText = "—";
+  let litresText = "—";
+  let distanceText = "—";
+  let mileageText = "—";
+  let costPerKmText = "—";
 
-      // Newest-first order: the row before this one is the next refuel.
-      // Use THIS row's amount for the distance to that next refuel.
-      if (index > 0) {
-        const nextRefuel = data[index - 1];
-        const nextOdometer = Number(nextRefuel.at_distance) || 0;
-        const distance = nextOdometer - odometer;
+  // The interval ending at this row uses the refill from the older row.
+  if (index < data.length - 1) {
+    const olderRefuel = data[index + 1];
+    const olderAmount = Number(olderRefuel.amount) || 0;
+    const olderOdometer = Number(olderRefuel.at_distance) || 0;
+    const distance = odometer - olderOdometer;
 
-        const refuelDate = new Date(row.date_changed);
-        const fuelRate = refuelDate.getMonth() < 4 ? 103 : 111;
-        const litresUsed = amount / fuelRate;
+    // Estimate litres using the fuel price on the older refill date.
+    const refillDate = new Date(olderRefuel.date_changed);
+    const fuelRate = refillDate.getMonth() < 4 ? 103 : 111;
+    const litresUsed = olderAmount / fuelRate;
 
-        if (distance > 0 && litresUsed > 0) {
-          litresText = `${litresUsed.toFixed(2)} L`;
-          distanceText = `${distance} km`;
-          mileageText = `${(distance / litresUsed).toFixed(2)} km/L`;
-          costPerKmText = `₹${(amount / distance).toFixed(2)}/km`;
-        }
-      }
+    if (distance > 0 && litresUsed > 0) {
+      litresText = `${litresUsed.toFixed(2)} L`;
+      distanceText = `${distance} km`;
+      mileageText = `${(distance / litresUsed).toFixed(2)} km/L`;
+      costPerKmText = `₹${(olderAmount / distance).toFixed(2)}/km`;
+    }
+  }
 
-      htmlTable += `
-        <tr>
-          <td style="white-space: nowrap;">${formattedDate}</td>
-          <td>${odometer} km</td>
-          <td>₹${amount}</td>
-          <td>${litresText}</td>
-          <td><strong>${distanceText}</strong></td>
-          <td><strong>${mileageText}</strong></td>
-          <td>${costPerKmText}</td>
-        </tr>
-      `;
-    });
+  htmlTable += `
+    <tr>
+      <td style="white-space: nowrap;">${formattedDate}</td>
+      <td>${odometer} km</td>
+      <td>₹${amount}</td>
+      <td>${litresText}</td>
+      <td><strong>${distanceText}</strong></td>
+      <td><strong>${mileageText}</strong></td>
+      <td>${costPerKmText}</td>
+    </tr>
+  `;
+});
 
     htmlTable += `
           </tbody>
