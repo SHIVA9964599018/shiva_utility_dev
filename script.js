@@ -968,14 +968,14 @@ window.loadCarHistorySection = async function () {
 
   const historyContainer = document.getElementById("car-history-container");
   if (!historyContainer) {
-    console.error("❌ #car-history-container not found");
+    console.error("#car-history-container not found");
     return;
   }
 
   historyContainer.style.display = "block";
 
-  const user_id = localStorage.getItem("user_id");
-  if (!user_id) {
+  const userId = localStorage.getItem("user_id");
+  if (!userId) {
     historyContainer.innerHTML = "<p>⚠️ Not logged in.</p>";
     return;
   }
@@ -984,7 +984,7 @@ window.loadCarHistorySection = async function () {
     const { data, error } = await supabaseClient
       .from("car_history")
       .select("*")
-      .eq("user_id", user_id)
+      .eq("user_id", userId)
       .order("date_changed", { ascending: false });
 
     if (error) throw error;
@@ -1011,68 +1011,67 @@ window.loadCarHistorySection = async function () {
           <tbody>
     `;
 
-data.forEach((row, index) => {
-  const dateObj = new Date(row.date_changed);
-  const formattedDate = dateObj
-    .toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric"
-    })
-    .toUpperCase()
-    .replace(/ /g, "-");
+    data.forEach((row, index) => {
+      const formattedDate = new Date(row.date_changed)
+        .toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
+        })
+        .toUpperCase()
+        .replace(/ /g, "-");
 
-  const currentOdo = Number(row.at_distance) || 0;
-  const amount = Number(row.amount) || 0;
+      const amount = Number(row.amount) || 0;
+      const odometer = Number(row.at_distance) || 0;
 
-  let litresText = "—";
-  let distanceText = "Baseline";
-  let mileageText = "—";
-  let costPerKmText = "—";
+      let litresText = "—";
+      let distanceText = "Baseline";
+      let mileageText = "—";
+      let costPerKmText = "—";
 
-  // The newer refill's fuel is used for the interval ending at this row.
-  // Records are ordered newest first, so the newer refill is at index - 1.
-  if (index > 0) {
-    const refill = data[index - 1];
-    const refillAmount = Number(refill.amount) || 0;
-    const refillDate = new Date(refill.date_changed);
-    const fuelRate = refillDate.getMonth() < 4 ? 103 : 111;
-    const litresUsed = refillAmount / fuelRate;
-    const distance = (Number(refill.at_distance) || 0) - currentOdo;
+      // Newest-first order: the row before this one is the next refuel.
+      // Use THIS row's amount for the distance to that next refuel.
+      if (index > 0) {
+        const nextRefuel = data[index - 1];
+        const nextOdometer = Number(nextRefuel.at_distance) || 0;
+        const distance = nextOdometer - odometer;
 
-    if (distance > 0 && litresUsed > 0) {
-      litresText = `${litresUsed.toFixed(2)} L`;
-      distanceText = `${distance} km`;
-      mileageText = `${(distance / litresUsed).toFixed(2)} km/L`;
-      costPerKmText = `₹${(refillAmount / distance).toFixed(2)}/km`;
-    }
-  }
+        const refuelDate = new Date(row.date_changed);
+        const fuelRate = refuelDate.getMonth() < 4 ? 103 : 111;
+        const litresUsed = amount / fuelRate;
 
-  htmlTable += `
-    <tr>
-      <td style="white-space: nowrap;">${formattedDate}</td>
-      <td>${currentOdo} km</td>
-      <td>₹${amount}</td>
-      <td>${litresText}</td>
-      <td><strong>${distanceText}</strong></td>
-      <td><strong>${mileageText}</strong></td>
-      <td>${costPerKmText}</td>
-    </tr>
-  `;
-});
+        if (distance > 0 && litresUsed > 0) {
+          litresText = `${litresUsed.toFixed(2)} L`;
+          distanceText = `${distance} km`;
+          mileageText = `${(distance / litresUsed).toFixed(2)} km/L`;
+          costPerKmText = `₹${(amount / distance).toFixed(2)}/km`;
+        }
+      }
 
-htmlTable += `
+      htmlTable += `
+        <tr>
+          <td style="white-space: nowrap;">${formattedDate}</td>
+          <td>${odometer} km</td>
+          <td>₹${amount}</td>
+          <td>${litresText}</td>
+          <td><strong>${distanceText}</strong></td>
+          <td><strong>${mileageText}</strong></td>
+          <td>${costPerKmText}</td>
+        </tr>
+      `;
+    });
+
+    htmlTable += `
           </tbody>
         </table>
       </div>
     `;
 
-historyContainer.innerHTML = htmlTable;
-
-} catch (err) {
-  console.error("Error loading car history:", err);
-  historyContainer.innerHTML = "<p>❌ Error loading history.</p>";
-}
+    historyContainer.innerHTML = htmlTable;
+  } catch (err) {
+    console.error("Error loading car history:", err);
+    historyContainer.innerHTML = "<p>❌ Error loading history.</p>";
+  }
 };
 
 /* 📊 Load Car Summary */
