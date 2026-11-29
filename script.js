@@ -1022,33 +1022,29 @@ data.forEach((row, index) => {
     .toUpperCase()
     .replace(/ /g, "-");
 
-  const amount = parseFloat(row.amount) || 0;
-  const currentOdo = parseFloat(row.at_distance) || 0;
+  const currentOdo = Number(row.at_distance) || 0;
+  const amount = Number(row.amount) || 0;
 
   let litresText = "—";
   let distanceText = "Baseline";
   let mileageText = "—";
   let costPerKmText = "—";
 
-  // Each refill belongs to the interval that ends at the next refill.
-  // Sorted newest-to-oldest, so the interval at a row uses this row's
-  // refill amount and the following row's odometer reading.
-  if (index < data.length - 1) {
-    const newerRefuel = row;
-    const olderRefuel = data[index + 1];
-
-    const newerDate = new Date(newerRefuel.date_changed);
-    const fuelRate = newerDate.getMonth() < 4 ? 103 : 111;
-
-    const litresUsed = amount / fuelRate;
-    const distance =
-      currentOdo - (parseFloat(olderRefuel.at_distance) || 0);
+  // The newer refill's fuel is used for the interval ending at this row.
+  // Records are ordered newest first, so the newer refill is at index - 1.
+  if (index > 0) {
+    const refill = data[index - 1];
+    const refillAmount = Number(refill.amount) || 0;
+    const refillDate = new Date(refill.date_changed);
+    const fuelRate = refillDate.getMonth() < 4 ? 103 : 111;
+    const litresUsed = refillAmount / fuelRate;
+    const distance = (Number(refill.at_distance) || 0) - currentOdo;
 
     if (distance > 0 && litresUsed > 0) {
       litresText = `${litresUsed.toFixed(2)} L`;
       distanceText = `${distance} km`;
       mileageText = `${(distance / litresUsed).toFixed(2)} km/L`;
-      costPerKmText = `₹${(amount / distance).toFixed(2)}/km`;
+      costPerKmText = `₹${(refillAmount / distance).toFixed(2)}/km`;
     }
   }
 
@@ -1064,6 +1060,20 @@ data.forEach((row, index) => {
     </tr>
   `;
 });
+
+htmlTable += `
+          </tbody>
+        </table>
+      </div>
+    `;
+
+historyContainer.innerHTML = htmlTable;
+
+} catch (err) {
+  console.error("Error loading car history:", err);
+  historyContainer.innerHTML = "<p>❌ Error loading history.</p>";
+}
+};
 
 /* 📊 Load Car Summary */
 window.loadCarSummary = async function () {
